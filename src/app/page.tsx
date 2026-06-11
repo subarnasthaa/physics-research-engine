@@ -6,11 +6,12 @@ import { Footer } from '@/components/Footer';
 import { SearchBar } from '@/components/SearchBar';
 import { CategoryCards } from '@/components/CategoryCards';
 import { PaperList } from '@/components/PaperList';
+import { WatchlistDrawer } from '@/components/WatchlistDrawer';
 import { getCategoryById } from '@/lib/categories';
 import { POPULAR_SEARCHES } from '@/lib/search-utils';
 import type { Paper, ViewMode } from '@/types/paper';
 import { motion, AnimatePresence } from 'framer-motion';
-import { TrendingUp, BookOpen, Loader2 } from 'lucide-react';
+import { TrendingUp, BookOpen, Loader2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export default function Home() {
@@ -24,6 +25,8 @@ export default function Home() {
   const [sortBy, setSortBy] = useState<'relevance' | 'newest' | 'citations'>('relevance');
   const [currentPage, setCurrentPage] = useState(0);
   const [hasSearched, setHasSearched] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [watchlistOpen, setWatchlistOpen] = useState(false);
 
   const buildSearchParams = useCallback((
     searchQuery: string,
@@ -155,6 +158,34 @@ export default function Home() {
     }
   }, [hasSearched, getEffectiveQuery, categoryId, buildSearchParams]);
 
+  // ─── Sync: fetch latest papers ──────────────────────────────────────────
+  const handleSync = useCallback(async () => {
+    setIsSyncing(true);
+    setError(null);
+
+    try {
+      const catParam = categoryId ? `&category=${getCategoryById(categoryId)?.arXivCategories[0] || ''}` : '';
+      const res = await fetch(`/api/latest?max=20${catParam}`);
+      if (!res.ok) throw new Error(`Sync failed (${res.status})`);
+      const data = await res.json();
+
+      if (data.papers && data.papers.length > 0) {
+        setPapers(data.papers);
+        setTotalResults(data.totalResults || data.papers.length);
+        setHasSearched(true);
+        setView(view === 'home' ? 'search' : view);
+        setQuery('Latest Submissions');
+        setCurrentPage(0);
+      } else {
+        setError('No new papers found. Try again later.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sync failed. Please try again.');
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [categoryId, view]);
+
   const handleReset = useCallback(() => {
     setView('home');
     setQuery('');
@@ -173,7 +204,12 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <Header onReset={handleReset} />
+      <Header
+        onReset={handleReset}
+        onSync={handleSync}
+        isSyncing={isSyncing}
+        onOpenWatchlist={() => setWatchlistOpen(true)}
+      />
 
       <main className="flex-1">
         <AnimatePresence mode="wait">
@@ -211,12 +247,31 @@ export default function Home() {
                   initial={{ opacity: 0, scale: 0.98 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 0.3, duration: 0.4 }}
-                  className="mb-8"
+                  className="mb-6"
                 >
                   <SearchBar
                     onSearch={handleSearch}
                     isLoading={isLoading}
                   />
+                </motion.div>
+
+                {/* Sync latest papers CTA */}
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.35, duration: 0.4 }}
+                  className="mb-6"
+                >
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleSync}
+                    disabled={isSyncing}
+                    className="gap-1.5 text-xs cursor-pointer"
+                  >
+                    <Sparkles className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                    {isSyncing ? 'Fetching latest...' : 'Browse latest submissions'}
+                  </Button>
                 </motion.div>
 
                 {/* Popular Searches */}
@@ -267,7 +322,7 @@ export default function Home() {
                   </div>
                   <div>
                     <span className="font-medium text-foreground">📄 Direct PDF Access</span>
-                    <p className="mt-1">Open papers directly in your browser. One click to download any available PDF.</p>
+                    <p className="mt-1">Open or download papers directly. Bookmark papers to your watchlist for later reading.</p>
                   </div>
                 </div>
               </div>
@@ -288,7 +343,7 @@ export default function Home() {
               <div className="mb-6">
                 <SearchBar
                   onSearch={handleSearch}
-                  initialQuery={query}
+                  initialQuery={query === 'Latest Submissions' ? '' : query}
                   isLoading={isLoading}
                 />
               </div>
@@ -350,6 +405,12 @@ export default function Home() {
       </main>
 
       <Footer />
+
+      {/* Watchlist Drawer */}
+      <WatchlistDrawer
+        open={watchlistOpen}
+        onOpenChange={setWatchlistOpen}
+      />
     </div>
   );
 }

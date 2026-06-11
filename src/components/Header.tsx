@@ -1,13 +1,22 @@
 'use client';
 
+import { RefreshCw, BookmarkCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { useWatchlistStore } from '@/store/watchlist';
 
 interface HeaderProps {
   onReset: () => void;
+  onSync: () => void;
+  isSyncing?: boolean;
+  onOpenWatchlist: () => void;
 }
 
-export function Header({ onReset }: HeaderProps) {
+export function Header({ onReset, onSync, isSyncing = false, onOpenWatchlist }: HeaderProps) {
+  const paperCount = useWatchlistStore((s) => s.papers.length);
+
   return (
     <motion.header
       initial={{ opacity: 0, y: -10 }}
@@ -34,7 +43,39 @@ export function Header({ onReset }: HeaderProps) {
           </div>
         </button>
 
-        <ThemeToggle />
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Sync Button — fetch latest papers */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onSync}
+            disabled={isSyncing}
+            className="h-8 gap-1.5 text-xs cursor-pointer"
+            aria-label="Sync latest papers"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Sync</span>
+          </Button>
+
+          {/* Watchlist Button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onOpenWatchlist}
+            className="relative h-8 gap-1.5 text-xs cursor-pointer"
+            aria-label="Open watchlist"
+          >
+            <BookmarkCheck className="h-3.5 w-3.5 text-amber-500" />
+            <span className="hidden sm:inline">Watchlist</span>
+            {paperCount > 0 && (
+              <Badge className="absolute -top-1.5 -right-1.5 h-4 min-w-4 px-1 text-[10px] flex items-center justify-center bg-amber-500 text-white border-0">
+                {paperCount > 9 ? '9+' : paperCount}
+              </Badge>
+            )}
+          </Button>
+
+          <ThemeToggle />
+        </div>
       </div>
     </motion.header>
   );
