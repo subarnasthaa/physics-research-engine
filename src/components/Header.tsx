@@ -1,6 +1,6 @@
 'use client';
 
-import { RefreshCw, BookmarkCheck } from 'lucide-react';
+import { RefreshCw, BookmarkCheck, Settings, FolderOpen } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Button } from '@/components/ui/button';
@@ -12,9 +12,11 @@ interface HeaderProps {
   onSync: () => void;
   isSyncing?: boolean;
   onOpenWatchlist: () => void;
+  onOpenSettings: () => void;
+  onOpenCollections: () => void;
 }
 
-export function Header({ onReset, onSync, isSyncing = false, onOpenWatchlist }: HeaderProps) {
+export function Header({ onReset, onSync, isSyncing = false, onOpenWatchlist, onOpenSettings, onOpenCollections }: HeaderProps) {
   const paperCount = useWatchlistStore((s) => s.papers.length);
 
   return (
@@ -44,27 +46,26 @@ export function Header({ onReset, onSync, isSyncing = false, onOpenWatchlist }: 
         </button>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Sync Button — fetch latest papers */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onSync}
-            disabled={isSyncing}
-            className="h-8 gap-1.5 text-xs cursor-pointer"
-            aria-label="Sync latest papers"
-          >
+          {/* Settings Button */}
+          <Button variant="ghost" size="sm" onClick={onOpenSettings} className="h-8 gap-1.5 text-xs cursor-pointer" aria-label="Settings">
+            <Settings className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">Settings</span>
+          </Button>
+
+          {/* Collections Button */}
+          <Button variant="ghost" size="sm" onClick={onOpenCollections} className="h-8 gap-1.5 text-xs cursor-pointer" aria-label="Collections">
+            <FolderOpen className="h-3.5 w-3.5 text-violet-500" />
+            <span className="hidden md:inline">Collections</span>
+          </Button>
+
+          {/* Sync Button */}
+          <Button variant="outline" size="sm" onClick={onSync} disabled={isSyncing} className="h-8 gap-1.5 text-xs cursor-pointer" aria-label="Sync latest papers">
             <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Sync</span>
           </Button>
 
           {/* Watchlist Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onOpenWatchlist}
-            className="relative h-8 gap-1.5 text-xs cursor-pointer"
-            aria-label="Open watchlist"
-          >
+          <Button variant="outline" size="sm" onClick={onOpenWatchlist} className="relative h-8 gap-1.5 text-xs cursor-pointer" aria-label="Open watchlist">
             <BookmarkCheck className="h-3.5 w-3.5 text-amber-500" />
             <span className="hidden sm:inline">Watchlist</span>
             {paperCount > 0 && (

@@ -7,6 +7,17 @@ import { SearchBar } from '@/components/SearchBar';
 import { CategoryCards } from '@/components/CategoryCards';
 import { PaperList } from '@/components/PaperList';
 import { WatchlistDrawer } from '@/components/WatchlistDrawer';
+import { SettingsDrawer } from '@/components/SettingsDrawer';
+import { CollectionsDrawer } from '@/components/CollectionsDrawer';
+import { AdvancedFilters } from '@/components/AdvancedFilters';
+import { BibTeXExport } from '@/components/BibTeXExport';
+import AIRecommendations from '@/components/AIRecommendations';
+import TrendAnalysis from '@/components/TrendAnalysis';
+import { ReadingMode } from '@/components/ReadingMode';
+import AIChat from '@/components/AIChat';
+import AISummarizer from '@/components/AISummarizer';
+import { CitationGraph } from '@/components/CitationGraph';
+import { WeeklyDigest } from '@/components/WeeklyDigest';
 import { getCategoryById } from '@/lib/categories';
 import { clientSearch, clientLatest } from '@/lib/client-api';
 import { ExternalSources } from '@/components/ExternalSources';
@@ -19,7 +30,8 @@ import {
   Search, Database, ArrowUpDown, BookmarkCheck,
   Download, RefreshCw, Globe, Server, GitBranch,
   Terminal, Package, FileCode, FolderTree, Layers,
-  Zap, Shield, Clock, Users, ExternalLink
+  Zap, Shield, Clock, Users, ExternalLink,
+  Brain, Network, FileText, Rss
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -568,6 +580,13 @@ export default function Home() {
   const [hasSearched, setHasSearched] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [watchlistOpen, setWatchlistOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [collectionsOpen, setCollectionsOpen] = useState(false);
+  const [readingPaper, setReadingPaper] = useState<Paper | null>(null);
+  const [chatPaper, setChatPaper] = useState<Paper | null>(null);
+  const [summarizePaper, setSummarizePaper] = useState<Paper | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [showGraph, setShowGraph] = useState(false);
 
   const buildSearchParams = useCallback((
     searchQuery: string, start: number, max: number, sort: string, catId?: string | null,
@@ -673,6 +692,8 @@ export default function Home() {
         onSync={handleSync}
         isSyncing={isSyncing}
         onOpenWatchlist={() => setWatchlistOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenCollections={() => setCollectionsOpen(true)}
       />
 
       <main className="flex-1">
@@ -729,6 +750,11 @@ export default function Home() {
                 <CategoryCards onCategorySelect={handleCategorySelect} />
               </div>
 
+              {/* Weekly Digest & Trending */}
+              <div className="mb-8">
+                <WeeklyDigest onCategorySelect={handleCategorySelect} />
+              </div>
+
               {/* External Sources */}
               <div className="mb-8">
                 <ExternalSources />
@@ -748,9 +774,37 @@ export default function Home() {
               exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.3 }}
               className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8"
             >
-              <div className="mb-6">
+              <div className="mb-4">
                 <SearchBar onSearch={handleSearch} initialQuery={query === 'Latest Submissions' ? '' : query} isLoading={isLoading} />
               </div>
+
+              {/* Toolbar: Filters + Export + Graph */}
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)} className="h-7 gap-1.5 text-xs cursor-pointer">
+                  <Zap className="h-3 w-3" /> Filters {showFilters ? '▲' : '▼'}
+                </Button>
+                <BibTeXExport papers={papers} />
+                {papers.length > 0 && (
+                  <Button variant="outline" size="sm" onClick={() => setShowGraph(!showGraph)} className="h-7 gap-1.5 text-xs cursor-pointer">
+                    <Network className="h-3 w-3" /> Graph {showGraph ? '▲' : '▼'}
+                  </Button>
+                )}
+                {readingPaper && (
+                  <Button variant="outline" size="sm" onClick={() => setReadingPaper(null)} className="h-7 gap-1.5 text-xs cursor-pointer">
+                    <FileText className="h-3 w-3" /> Close Reader
+                  </Button>
+                )}
+              </div>
+
+              {showFilters && (
+                <div className="mb-4">
+                  <AdvancedFilters
+                    filters={{ dateFrom: '', dateTo: '', sources: [], minCitations: null, hasPdf: false, categories: [] }}
+                    onFiltersChange={() => {}}
+                    onApply={() => setShowFilters(false)}
+                  />
+                </div>
+              )}
 
               {view === 'category' && categoryId && (() => {
                 const cat = getCategoryById(categoryId);
@@ -783,6 +837,27 @@ export default function Home() {
                 <PaperList papers={papers} isLoading={isLoading} hasMore={papers.length < totalResults}
                   onLoadMore={handleLoadMore} totalResults={totalResults} sortBy={sortBy} onSortChange={handleSortChange} />
               )}
+
+              {/* Citation Graph */}
+              {showGraph && papers.length > 0 && (
+                <div className="mt-6">
+                  <CitationGraph papers={papers.slice(0, 20)} onPaperClick={(p) => setReadingPaper(p)} />
+                </div>
+              )}
+
+              {/* AI Recommendations */}
+              {hasSearched && query && (
+                <div className="mt-6">
+                  <AIRecommendations query={query} papers={papers} onSelectQuery={handleSearch} />
+                </div>
+              )}
+
+              {/* Trend Analysis */}
+              {hasSearched && query && (
+                <div className="mt-4">
+                  <TrendAnalysis query={query} category={categoryId ? getCategoryById(categoryId)?.name : undefined} />
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -790,6 +865,13 @@ export default function Home() {
 
       <Footer />
       <WatchlistDrawer open={watchlistOpen} onOpenChange={setWatchlistOpen} />
+      <SettingsDrawer open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <CollectionsDrawer open={collectionsOpen} onOpenChange={setCollectionsOpen} />
+
+      {/* Overlays */}
+      {readingPaper && <ReadingMode paper={readingPaper} onClose={() => setReadingPaper(null)} />}
+      {chatPaper && <AIChat paper={chatPaper} onClose={() => setChatPaper(null)} isOpen={!!chatPaper} />}
+      {summarizePaper && <AISummarizer paper={summarizePaper} onClose={() => setSummarizePaper(null)} onOpenChat={() => { setSummarizePaper(null); setChatPaper(summarizePaper); }} />}
     </div>
   );
 }
