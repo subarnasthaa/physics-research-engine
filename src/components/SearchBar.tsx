@@ -137,7 +137,7 @@ export function SearchBar({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => {
-            if (suggestions.length > 0 && e.target.value.trim().length >= 2) setShowSuggestions(true);
+            if (suggestions.length > 0 && query.trim().length >= 2) setShowSuggestions(true);
           }}
           onKeyDown={handleKeyDown}
           placeholder="Search physics papers, topics, authors…"

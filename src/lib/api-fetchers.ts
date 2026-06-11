@@ -24,18 +24,24 @@ export async function fetchArxiv(params: FetchParams): Promise<Paper[]> {
   const url = `${ARXIV_API}?search_query=${searchQuery}&start=${params.start}&max_results=${params.max}&sortBy=relevance&sortOrder=descending`;
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), 8000);
 
-  const response = await fetch(url, {
-    signal: controller.signal,
-    headers: { 'User-Agent': 'PhysicsResearchEngine/1.0' },
-  });
-  clearTimeout(timeout);
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': 'PhysicsResearchEngine/1.0' },
+    });
+    clearTimeout(timeout);
 
-  if (!response.ok) throw new Error(`arXiv API returned ${response.status}`);
+    if (!response.ok) throw new Error(`arXiv API returned ${response.status}`);
 
-  const xmlText = await response.text();
-  return parseArxivXML(xmlText);
+    const xmlText = await response.text();
+    return parseArxivXML(xmlText);
+  } catch (err) {
+    clearTimeout(timeout);
+    console.warn('[arXiv] fetch failed:', err);
+    throw err;
+  }
 }
 
 // ─── INSPIRE-HEP ─────────────────────────────────────────────────────────
@@ -44,28 +50,28 @@ const INSPIRE_API = 'https://inspirehep.net/api/literature';
 let lastInspireTime = 0;
 
 export async function fetchInspire(params: FetchParams): Promise<Paper[]> {
-  // Rate limiting
-  const now = Date.now();
-  const wait = 1100 - (now - lastInspireTime);
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  lastInspireTime = Date.now();
-
   const url = `${INSPIRE_API}?q=${encodeURIComponent(params.query)}&sort=mostcitations&size=${params.max}&page=${Math.floor(params.start / params.max) + 1}`;
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), 8000);
 
-  const response = await fetch(url, {
-    signal: controller.signal,
-    headers: { Accept: 'application/json', 'User-Agent': 'PhysicsResearchEngine/1.0' },
-  });
-  clearTimeout(timeout);
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json', 'User-Agent': 'PhysicsResearchEngine/1.0' },
+    });
+    clearTimeout(timeout);
 
-  if (response.status === 429) throw new Error('INSPIRE rate limited');
-  if (!response.ok) throw new Error(`INSPIRE API returned ${response.status}`);
+    if (response.status === 429) throw new Error('INSPIRE rate limited');
+    if (!response.ok) throw new Error(`INSPIRE API returned ${response.status}`);
 
-  const data = await response.json();
-  return parseInspireResults(data);
+    const data = await response.json();
+    return parseInspireResults(data);
+  } catch (err) {
+    clearTimeout(timeout);
+    console.warn('[INSPIRE] fetch failed:', err);
+    throw err;
+  }
 }
 
 // ─── CORE ─────────────────────────────────────────────────────────────────
@@ -76,19 +82,25 @@ export async function fetchCore(params: FetchParams): Promise<Paper[]> {
   const url = `${CORE_API}?q=${encodeURIComponent(params.query)}&offset=${params.start}&limit=${params.max}`;
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), 5000);
 
-  const response = await fetch(url, {
-    signal: controller.signal,
-    headers: { Accept: 'application/json', 'User-Agent': 'PhysicsResearchEngine/1.0' },
-  });
-  clearTimeout(timeout);
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json', 'User-Agent': 'PhysicsResearchEngine/1.0' },
+    });
+    clearTimeout(timeout);
 
-  if (response.status === 429) throw new Error('CORE rate limited');
-  if (!response.ok) throw new Error(`CORE API returned ${response.status}`);
+    if (response.status === 429) throw new Error('CORE rate limited');
+    if (!response.ok) throw new Error(`CORE API returned ${response.status}`);
 
-  const data = await response.json();
-  return parseCoreResults(data.results || []);
+    const data = await response.json();
+    return parseCoreResults(data.results || []);
+  } catch (err) {
+    clearTimeout(timeout);
+    console.warn('[CORE] fetch failed:', err);
+    throw err;
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
