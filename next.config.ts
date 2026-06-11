@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "export",
-  basePath: process.env.NODE_ENV === 'production' ? '/physics-research-engine' : '',
-  /* config options here */
+  // For GitHub Pages deployment: uncomment the two lines below
+  // output: "export",
+  // basePath: "/physics-research-engine",
   typescript: {
     ignoreBuildErrors: true,
   },
