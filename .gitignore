@@ -50,5 +50,18 @@ test
 prompt
 
 server.log
+
 # Skills directory
 /skills/
+
+# Dev artifacts
+screenshot-*.png
+deploy-guide.png
+homepage.png
+
+# Download/distribution folder (for local setup script)
+/download/
+
+# Database files
+/db/*.db
+/prisma/*.db
