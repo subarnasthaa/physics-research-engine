@@ -19,7 +19,7 @@ import {
   Search, Database, ArrowUpDown, BookmarkCheck,
   Download, RefreshCw, Globe, Server, GitBranch,
   Terminal, Package, FileCode, FolderTree, Layers,
-  Zap, Shield, Clock, Users
+  Zap, Shield, Clock, Users, ExternalLink
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -33,6 +33,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 function DeployGuide() {
   const [openSections, setOpenSections] = useState<Set<string>>(new Set(['architecture']));
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const toggle = (id: string) => {
     setOpenSections((prev) => {
@@ -45,49 +46,55 @@ function DeployGuide() {
 
   const isOpen = (id: string) => openSections.has(id);
 
+  const copyCode = (id: string, code: string) => {
+    navigator.clipboard.writeText(code).catch(() => {});
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
   return (
     <div className="rounded-xl border border-border/60 bg-muted/20 overflow-hidden">
       <div className="bg-muted/40 px-5 py-4 border-b border-border/40">
         <h3 className="text-base font-semibold flex items-center gap-2">
           <Layers className="h-4.5 w-4.5 text-primary" />
-          How It Works &amp; Deploy Guide
+          How It Works &amp; GitHub Pages Deploy Guide
         </h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          Architecture overview, folder structure, local run, and GitHub + Vercel deployment
+          Architecture, folder structure, local run, and step-by-step GitHub Pages deployment
         </p>
       </div>
 
-      <ScrollArea className="max-h-[600px]">
+      <ScrollArea className="max-h-[700px]">
         <div className="divide-y divide-border/40">
 
           {/* ── Section 1: Architecture ── */}
           <Section id="architecture" title="Architecture Overview" icon={<Database className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground leading-relaxed">
-                The app is a <strong className="text-foreground">Next.js 16</strong> application that aggregates papers
-                from multiple free academic APIs in parallel, then deduplicates and ranks results.
+                This is a <strong className="text-foreground">100% static site</strong> (Next.js Static Export). No server, no database — all API calls happen directly in the browser.
+                Deploy it to <strong className="text-foreground">GitHub Pages</strong> for free hosting.
               </p>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <FlowCard
                   icon={<Search className="h-5 w-5 text-primary" />}
                   title="1. User Searches"
-                  description="Type a query, pick a category, or click Sync for latest papers. The search bar auto-suggests topic expansions (e.g., 'quantum' → 'quantum field theory', 'quantum entanglement')."
+                  description="Type a query, pick a category, or click Sync for latest papers. The search bar auto-suggests topic expansions (e.g., 'quantum' → 'quantum field theory')."
                 />
                 <FlowCard
-                  icon={<Server className="h-5 w-5 text-emerald-600" />}
-                  title="2. API Routes (Backend)"
-                  description="Next.js route handlers proxy requests to arXiv (XML API), INSPIRE-HEP (JSON API), and CORE (v3 API) in parallel using Promise.allSettled for graceful degradation."
+                  icon={<Globe className="h-5 w-5 text-emerald-600" />}
+                  title="2. Browser Calls APIs Directly"
+                  description="No server proxy needed. Browser fetches arXiv (via CORS proxy), INSPIRE-HEP (direct CORS), and CORE (direct) in parallel using Promise.allSettled."
                 />
                 <FlowCard
                   icon={<ArrowUpDown className="h-5 w-5 text-amber-600" />}
-                  title="3. Deduplicate & Rank"
-                  description="Titles are normalized (lowercase, strip punctuation) to merge duplicates across sources. Results sorted by relevance, newest, or citations."
+                  title="3. Deduplicate &amp; Rank"
+                  description="Titles normalized (lowercase, strip punctuation) to merge duplicates across sources. Sorted by relevance, newest, or citations."
                 />
                 <FlowCard
-                  icon={<Globe className="h-5 w-5 text-purple-600" />}
-                  title="4. Display & Actions"
-                  description="Papers shown with infinite scroll. Each card has: Watch (bookmark), Open PDF, Download PDF. Watchlist persisted in localStorage via Zustand."
+                  icon={<Server className="h-5 w-5 text-purple-600" />}
+                  title="4. Static Export"
+                  description="Next.js output: 'export' generates pure HTML/CSS/JS. Deployed as static files to GitHub Pages, Netlify, or any static host."
                 />
               </div>
 
@@ -95,16 +102,12 @@ function DeployGuide() {
                 <CardContent className="p-4">
                   <h4 className="text-xs font-semibold mb-2 flex items-center gap-1.5">
                     <Zap className="h-3.5 w-3.5 text-amber-500" />
-                    API Endpoints
+                    External APIs Called Directly from Browser
                   </h4>
                   <div className="space-y-1.5 text-xs font-mono text-muted-foreground">
-                    <CodeRow label="GET" path="/api/search?q=...&sort=...&category=..." desc="Unified multi-source search" />
-                    <CodeRow label="GET" path="/api/latest?max=20&category=..." desc="Sync newest submissions" />
-                    <CodeRow label="GET" path="/api/suggestions?q=..." desc="Topic expansion suggestions" />
-                    <CodeRow label="GET" path="/api/download-pdf?url=..." desc="Proxy download PDF" />
-                    <CodeRow label="GET" path="/api/arxiv?q=..." desc="arXiv direct search" />
-                    <CodeRow label="GET" path="/api/inspire?q=..." desc="INSPIRE-HEP direct search" />
-                    <CodeRow label="GET" path="/api/core?q=..." desc="CORE direct search" />
+                    <CodeRow label="arXiv" path="export.arxiv.org/api/query" desc="Physics preprints (via CORS proxy)" />
+                    <CodeRow label="INSPIRE" path="inspirehep.net/api/literature" desc="HEP literature (native CORS)" />
+                    <CodeRow label="CORE" path="api.core.ac.uk/v3/search/works" desc="Open access papers (native CORS)" />
                   </div>
                 </CardContent>
               </Card>
@@ -114,20 +117,19 @@ function DeployGuide() {
           {/* ── Section 2: Folder Structure ── */}
           <Section id="structure" title="Folder Structure" icon={<FolderTree className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <FileBlock title="Frontend" files={[
+              <FileBlock title="Frontend (Pages & Components)" files={[
                 ['src/app/page.tsx', 'Main page — home/search/category views'],
                 ['src/app/layout.tsx', 'Root layout, theme provider, SEO'],
-                ['src/components/', 'UI components (PaperCard, SearchBar, etc.)'],
-                ['src/store/watchlist.ts', 'Zustand store for watchlist'],
-                ['src/types/paper.ts', 'TypeScript type definitions'],
+                ['src/components/', 'UI: PaperCard, SearchBar, Header, Footer...'],
+                ['src/components/ExternalSources.tsx', 'External paper source links'],
               ]} />
-              <FileBlock title="Backend" files={[
-                ['src/app/api/search/route.ts', 'Unified search (aggregates 3 sources)'],
-                ['src/app/api/latest/route.ts', 'Latest papers (Sync button)'],
-                ['src/app/api/download-pdf/route.ts', 'PDF download proxy'],
-                ['src/lib/api-fetchers.ts', 'Shared API call functions + parsers'],
+              <FileBlock title="Client-Side Logic" files={[
+                ['src/lib/client-api.ts', 'Browser API calls (arXiv/INSPIRE/CORE)'],
                 ['src/lib/search-utils.ts', 'Dedup, ranking, topic suggestions'],
                 ['src/lib/categories.ts', '13 physics categories config'],
+                ['src/store/watchlist.ts', 'Zustand + localStorage watchlist'],
+                ['src/types/paper.ts', 'TypeScript type definitions'],
+                ['next.config.ts', 'Static export + basePath config'],
               ]} />
             </div>
           </Section>
@@ -135,92 +137,240 @@ function DeployGuide() {
           {/* ── Section 3: Tech Stack ── */}
           <Section id="stack" title="Tech Stack" icon={<Package className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
             <div className="grid gap-2 sm:grid-cols-3 text-xs">
-              <TechBadge label="Next.js 16" desc="App Router, Route Handlers" />
+              <TechBadge label="Next.js 16" desc="Static Export (output: export)" />
               <TechBadge label="TypeScript 5" desc="Strict typing" />
               <TechBadge label="Tailwind CSS 4" desc="Utility-first styling" />
               <TechBadge label="shadcn/ui" desc="Component library" />
               <TechBadge label="Framer Motion" desc="Animations" />
-              <TechBadge label="Zustand" desc="State management" />
+              <TechBadge label="Zustand" desc="State + localStorage" />
               <TechBadge label="next-themes" desc="Dark/light mode" />
               <TechBadge label="Lucide Icons" desc="Icon set" />
-              <TechBadge label="0 Database" desc="No DB needed!" />
+              <TechBadge label="0 Backend" desc="Pure static files!" />
             </div>
           </Section>
 
-          {/* ── Section 4: Run Locally ── */}
-          <Section id="local" title="Run Locally" icon={<Terminal className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
+          {/* ── Section 4: Prerequisites ── */}
+          <Section id="prereq" title="Prerequisites" icon={<Terminal className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
             <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">Requirements: Node.js 18+ (or Bun), Git</p>
-              <CodeBlock
-                steps={[
-                  { cmd: '# Clone your repo from GitHub', comment: true },
-                  { cmd: 'git clone https://github.com/YOUR_USERNAME/physics-research-engine.git', comment: false },
-                  { cmd: 'cd physics-research-engine', comment: false },
-                  { cmd: '', comment: false },
-                  { cmd: '# Install dependencies', comment: true },
-                  { cmd: 'npm install    # or: bun install', comment: false },
-                  { cmd: '', comment: false },
-                  { cmd: '# Start development server', comment: true },
-                  { cmd: 'npm run dev    # or: bun run dev', comment: false },
-                  { cmd: '', comment: false },
-                  { cmd: '# Open http://localhost:3000', comment: true },
-                ]}
-              />
+              <p className="text-xs text-muted-foreground">Before you start, make sure you have these:</p>
+              <div className="grid gap-2 sm:grid-cols-3">
+                <div className="rounded-lg border border-border/40 bg-background/50 px-3 py-2.5 text-xs">
+                  <span className="font-semibold text-foreground">Git</span>
+                  <span className="text-muted-foreground ml-1">— version control</span>
+                  <div className="mt-1 font-mono text-[11px] text-muted-foreground">git --version</div>
+                </div>
+                <div className="rounded-lg border border-border/40 bg-background/50 px-3 py-2.5 text-xs">
+                  <span className="font-semibold text-foreground">Node.js 18+</span>
+                  <span className="text-muted-foreground ml-1">or Bun</span>
+                  <div className="mt-1 font-mono text-[11px] text-muted-foreground">node --version</div>
+                </div>
+                <div className="rounded-lg border border-border/40 bg-background/50 px-3 py-2.5 text-xs">
+                  <span className="font-semibold text-foreground">GitHub Account</span>
+                  <span className="text-muted-foreground ml-1">— free</span>
+                  <div className="mt-1 font-mono text-[11px] text-muted-foreground">github.com/signup</div>
+                </div>
+              </div>
             </div>
           </Section>
 
-          {/* ── Section 5: Deploy to GitHub Pages ── */}
-          <Section id="github" title="Deploy to GitHub Pages (Free)" icon={<GitBranch className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
-            <div className="space-y-4">
+          {/* ── Section 5: Step-by-Step GitHub Pages Deploy ── */}
+          <Section id="github" title="Step-by-Step: Deploy to GitHub Pages (Free)" icon={<GitBranch className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
+            <div className="space-y-5">
               <p className="text-xs text-muted-foreground leading-relaxed">
-                This app is a fully static site — deploy it free on GitHub Pages in 3 steps.
+                Follow these steps exactly. The whole process takes about 5 minutes.
               </p>
-              <div className="space-y-3">
-                <StepCard num={1} title="Push to GitHub" description="Push your code to a GitHub repository named physics-research-engine." />
-                <StepCard num={2} title="Enable GitHub Pages" description='Go to Settings → Pages → Source: Deploy from a branch → Select main /docs folder → Save.' />
-                <StepCard num={3} title="Done!" description="Your site is live at https://YOUR_USERNAME.github.io/physics-research-engine/" />
+
+              {/* Step 1 */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">1</div>
+                  <h4 className="text-sm font-semibold">Create GitHub Repository</h4>
+                </div>
+                <p className="text-xs text-muted-foreground ml-8">
+                  Go to <a href="https://github.com/new" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 hover:text-primary/80">github.com/new</a> and create a new repository.
+                  Name it <code className="bg-muted px-1.5 py-0.5 rounded font-mono text-foreground">physics-research-engine</code>.
+                  Choose <strong>Public</strong> (required for free GitHub Pages). Do NOT initialize with README.
+                </p>
               </div>
+
+              {/* Step 2 */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">2</div>
+                  <h4 className="text-sm font-semibold">Push Your Code to GitHub</h4>
+                </div>
+                <div className="ml-8">
+                  <CopyableCode id="push-code" copiedId={copiedId} onCopy={copyCode} code={`# Navigate to your project folder
+cd physics-research-engine
+
+# Initialize git (if not already)
+git init
+git add .
+git commit -m "Initial commit: Physics Research Engine"
+
+# Add your GitHub remote (replace YOUR_USERNAME)
+git remote add origin https://github.com/YOUR_USERNAME/physics-research-engine.git
+
+# Push to GitHub
+git branch -M main
+git push -u origin main`} />
+                </div>
+              </div>
+
+              {/* Step 3 */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">3</div>
+                  <h4 className="text-sm font-semibold">Build the Static Site</h4>
+                </div>
+                <div className="ml-8">
+                  <CopyableCode id="build-site" copiedId={copiedId} onCopy={copyCode} code={`# Install dependencies first (if not done)
+npm install    # or: bun install
+
+# Build static export
+npm run build    # or: bun run build
+
+# The output is in the 'out' folder
+ls out/`} />
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    This generates a pure <code className="bg-muted px-1.5 py-0.5 rounded font-mono">out/</code> folder with HTML, CSS, and JS files.
+                  </p>
+                </div>
+              </div>
+
+              {/* Step 4 */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">4</div>
+                  <h4 className="text-sm font-semibold">Deploy the 'out' Folder</h4>
+                </div>
+                <div className="ml-8">
+                  <p className="text-xs text-muted-foreground mb-2 font-medium">
+                    Option A: Deploy to GitHub Pages from the <code className="bg-muted px-1.5 py-0.5 rounded font-mono">out</code> folder:
+                  </p>
+                  <CopyableCode id="deploy-ghpages" copiedId={copiedId} onCopy={copyCode} code={`# Install gh-pages package
+npm install --save-dev gh-pages
+
+# Deploy the out folder to GitHub Pages
+npx gh-pages -d out
+
+# Or add it to package.json scripts:
+# "deploy": "gh-pages -d out"
+# Then run: npm run deploy`} />
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    This creates a <code className="bg-muted px-1.5 py-0.5 rounded font-mono">gh-pages</code> branch and deploys your static files.
+                  </p>
+                </div>
+              </div>
+
+              {/* Step 5 */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">5</div>
+                  <h4 className="text-sm font-semibold">Enable GitHub Pages in Settings</h4>
+                </div>
+                <div className="ml-8 text-xs text-muted-foreground space-y-1.5">
+                  <p>1. Go to your repo on GitHub → <strong>Settings</strong> tab</p>
+                  <p>2. Click <strong>Pages</strong> in the left sidebar</p>
+                  <p>3. Under <strong>Source</strong>, select <strong>Deploy from a branch</strong></p>
+                  <p>4. Branch: select <code className="bg-muted px-1 py-0.5 rounded font-mono">gh-pages</code> / <code className="bg-muted px-1 py-0.5 rounded font-mono">/ (root)</code></p>
+                  <p>5. Click <strong>Save</strong></p>
+                  <p className="mt-2 font-medium text-foreground">
+                    Your site will be live at: <br />
+                    <code className="bg-primary/10 text-primary px-2 py-1 rounded font-mono mt-1 inline-block">
+                      https://YOUR_USERNAME.github.io/physics-research-engine/
+                    </code>
+                  </p>
+                </div>
+              </div>
+
+              {/* Alternative: GitHub Actions */}
+              <div className="mt-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <Zap className="h-4 w-4 text-amber-500" />
+                  <h4 className="text-sm font-semibold">Bonus: Auto-Deploy with GitHub Actions</h4>
+                </div>
+                <p className="text-xs text-muted-foreground mb-2 ml-6">
+                  Create <code className="bg-muted px-1.5 py-0.5 rounded font-mono">.github/workflows/deploy.yml</code> to auto-deploy on every push:
+                </p>
+                <div className="ml-6">
+                  <CopyableCode id="github-actions" copiedId={copiedId} onCopy={copyCode} code={`name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+      - uses: actions/deploy-pages@v4`} />
+                </div>
+              </div>
+
+              {/* Why it works */}
               <Card className="bg-background/50 border-border/40">
                 <CardContent className="p-4">
                   <h4 className="text-xs font-semibold mb-2 flex items-center gap-1.5">
                     <Shield className="h-3.5 w-3.5 text-green-500" />
-                    Why This Works
+                    Why This Works — Zero Server Needed
                   </h4>
                   <ul className="space-y-1 text-xs text-muted-foreground">
-                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> No server needed — all API calls are client-side</li>
-                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> arXiv uses CORS proxy, INSPIRE &amp; CORE support CORS natively</li>
-                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> Watchlist stored in browser localStorage — zero server state</li>
-                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> Static export (output: &quot;export&quot;) generates pure HTML/CSS/JS</li>
+                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> <strong>No backend</strong> — all API calls are client-side (browser fetches directly)</li>
+                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> <strong>arXiv</strong> via CORS proxy (corsproxy.io), <strong>INSPIRE</strong> &amp; <strong>CORE</strong> support CORS natively</li>
+                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> <strong>Watchlist</strong> stored in browser localStorage — zero server state</li>
+                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> <strong>Static export</strong> generates pure HTML/CSS/JS — host anywhere</li>
+                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> <strong>100% free</strong> — GitHub Pages, no database, no paid APIs</li>
                   </ul>
                 </CardContent>
               </Card>
             </div>
           </Section>
 
-          {/* ── Section 6: Deploy to Vercel (Alternative) ── */}
-          <Section id="vercel" title="Deploy to Vercel (Alternative)" icon={<Globe className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
-            <div className="space-y-4">
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Vercel offers free hosting for static sites with automatic HTTPS and global CDN.
-                Deploy in under 2 minutes:
-              </p>
-              <div className="space-y-3">
-                <StepCard num={1} title="Go to vercel.com" description="Sign up with your GitHub account (free). No credit card needed." />
-                <StepCard num={2} title="Import Repository" description='Click "New Project" → Select your GitHub repo "physics-research-engine"' />
-                <StepCard num={3} title="Done!" description="Vercel auto-detects static export. Your site is live at https://physics-research-engine.vercel.app" />
-              </div>
+          {/* ── Section 6: Run Locally ── */}
+          <Section id="local" title="Run Locally (Development)" icon={<Terminal className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground">For development, run the dev server with hot-reload:</p>
+              <CopyableCode id="run-local" copiedId={copiedId} onCopy={copyCode} code={`# Clone your repo
+git clone https://github.com/YOUR_USERNAME/physics-research-engine.git
+cd physics-research-engine
+
+# Install dependencies
+npm install    # or: bun install
+
+# Start dev server (hot-reload enabled)
+npm run dev    # or: bun run dev
+
+# Open http://localhost:3000`} />
             </div>
           </Section>
 
-          {/* ── Section 7: Performance Tips ── */}
-          <Section id="tips" title="Performance & Optimization Tips" icon={<Clock className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
-            <div className="space-y-3 text-xs text-muted-foreground">
-              <OptTip title="API Timeouts" desc="Currently: arXiv 8s, INSPIRE 8s, CORE 5s. CORE is often rate-limited — graceful degradation means you still get results from arXiv + INSPIRE." />
-              <OptTip title="Deduplication" desc="Papers are deduplicated by normalized title matching. A paper appearing in both arXiv and INSPIRE is shown once with combined metadata." />
-              <OptTip title="Infinite Scroll" desc="Uses IntersectionObserver with 400px rootMargin to pre-load next page before user reaches the bottom." />
-              <OptTip title="Search Debounce" desc="Suggestions are debounced at 300ms to avoid excessive API calls while typing." />
-              <OptTip title="Client-Side Caching" desc="Watchlist is persisted in localStorage via Zustand's persist middleware — no server needed." />
-              <OptTip title="Next.js Caching" desc="API routes use Cache-Control headers. Vercel's CDN caches responses at the edge automatically." />
+          {/* ── Section 7: Alternative Hosts ── */}
+          <Section id="alt-hosts" title="Alternative Free Hosting" icon={<Globe className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Since this is a static site, you can deploy it anywhere that serves HTML files.
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2 text-xs">
+                <AltHost name="Netlify" url="https://netlify.com" desc="Drag & drop the out/ folder, auto-HTTPS, global CDN" />
+                <AltHost name="Vercel" url="https://vercel.com" desc="Import GitHub repo, auto-detects static export" />
+                <AltHost name="Cloudflare Pages" url="https://pages.cloudflare.com" desc="Connect GitHub, build command: npm run build, output: out" />
+                <AltHost name="GitHub Gist" url="https://gist.github.com" desc="Host as a single-page HTML embed or share code" />
+              </div>
             </div>
           </Section>
 
@@ -238,7 +388,8 @@ function DeployGuide() {
               <FeatureRow icon={<Zap />} label="Debounced search (300ms)" />
               <FeatureRow icon={<Clock />} label="Infinite scroll pagination" />
               <FeatureRow icon={<Database />} label="Smart deduplication across sources" />
-              <FeatureRow icon={<Terminal />} label="100% free — no login, no paywall" />
+              <FeatureRow icon={<Terminal />} label="100% free — no login, no server, no paywall" />
+              <FeatureRow icon={<Globe />} label="External sources: Google Scholar, ResearchGate, etc." />
             </div>
           </Section>
 
@@ -336,6 +487,35 @@ function CodeBlock({ steps }: { steps: { cmd: string; comment: boolean }[] }) {
         </div>
       ))}
     </pre>
+  );
+}
+
+function CopyableCode({ id, copiedId, onCopy, code }: { id: string; copiedId: string | null; onCopy: (id: string, code: string) => void; code: string }) {
+  const isCopied = copiedId === id;
+  return (
+    <div className="relative group rounded-lg bg-zinc-950 overflow-hidden">
+      <button
+        onClick={() => onCopy(id, code)}
+        className="absolute right-2 top-2 flex items-center gap-1 rounded-md bg-zinc-800 px-2 py-1 text-[10px] font-mono text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200 transition-colors cursor-pointer opacity-70 group-hover:opacity-100"
+      >
+        {isCopied ? '✓ Copied!' : 'Copy'}
+      </button>
+      <pre className="overflow-x-auto p-4 text-[11px] font-mono text-zinc-300 leading-relaxed pr-20">
+        {code}
+      </pre>
+    </div>
+  );
+}
+
+function AltHost({ name, url, desc }: { name: string; url: string; desc: string }) {
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-border/40 bg-background/50 px-3 py-2.5 flex flex-col gap-1 hover:border-primary/40 transition-colors group">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">{name}</span>
+        <ExternalLink className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+      </div>
+      <span className="text-[11px] text-muted-foreground">{desc}</span>
+    </a>
   );
 }
 
