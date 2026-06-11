@@ -46,13 +46,7 @@ export function PaperCard({ paper }: PaperCardProps) {
     e.preventDefault();
     e.stopPropagation();
     if (!paper.pdfUrl) return;
-    // Use download proxy to force browser download
-    const link = document.createElement('a');
-    link.href = `/api/download-pdf?url=${encodeURIComponent(paper.pdfUrl)}`;
-    link.download = `${paper.title.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 60)}.pdf`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    window.open(paper.pdfUrl, '_blank');
   };
 
   return (

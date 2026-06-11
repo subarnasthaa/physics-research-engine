@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { SearchSuggestion } from '@/types/paper';
+import { clientSuggestions } from '@/lib/client-api';
 
 interface SearchBarProps {
   onSearch: (query: string) => void;
@@ -29,20 +30,16 @@ export function SearchBar({
   // Fetch suggestions (only called from debounce timeout, not synchronously)
   const fetchSuggestions = useCallback(async (q: string) => {
     try {
-      const res = await fetch(`/api/suggestions?q=${encodeURIComponent(q)}`);
-      if (res.ok) {
-        const data = await res.json();
-        // API returns { suggestions: string[] } — convert to SearchSuggestion objects
-        const rawSuggestions: string[] = Array.isArray(data.suggestions)
-          ? data.suggestions
-          : Array.isArray(data) ? data : [];
-        const mapped: SearchSuggestion[] = rawSuggestions.map((s) => ({
-          query: s,
-          type: 'expansion' as const,
-        }));
-        setSuggestions(mapped);
-        setHighlightIdx(-1);
-      }
+      const data = await clientSuggestions(q);
+      const rawSuggestions: string[] = Array.isArray(data.suggestions)
+        ? data.suggestions
+        : Array.isArray(data) ? data : [];
+      const mapped: SearchSuggestion[] = rawSuggestions.map((s) => ({
+        query: s,
+        type: 'expansion' as const,
+      }));
+      setSuggestions(mapped);
+      setHighlightIdx(-1);
     } catch {
       setSuggestions([]);
     }

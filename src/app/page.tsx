@@ -8,6 +8,8 @@ import { CategoryCards } from '@/components/CategoryCards';
 import { PaperList } from '@/components/PaperList';
 import { WatchlistDrawer } from '@/components/WatchlistDrawer';
 import { getCategoryById } from '@/lib/categories';
+import { clientSearch, clientLatest } from '@/lib/client-api';
+import { ExternalSources } from '@/components/ExternalSources';
 import { POPULAR_SEARCHES } from '@/lib/search-utils';
 import type { Paper, ViewMode } from '@/types/paper';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -167,45 +169,16 @@ function DeployGuide() {
             </div>
           </Section>
 
-          {/* ── Section 5: Deploy to GitHub ── */}
-          <Section id="github" title="Deploy to GitHub" icon={<GitBranch className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">
-                Push your code to GitHub so it&apos;s version-controlled and ready for Vercel deployment.
-              </p>
-              <CodeBlock
-                steps={[
-                  { cmd: '# Initialize git (if not already)', comment: true },
-                  { cmd: 'git init', comment: false },
-                  { cmd: '', comment: false },
-                  { cmd: '# Create .gitignore', comment: true },
-                  { cmd: 'echo "node_modules/\n.next/\n*.log\n.env.local" > .gitignore', comment: false },
-                  { cmd: '', comment: false },
-                  { cmd: '# Add all files and commit', comment: true },
-                  { cmd: 'git add .', comment: false },
-                  { cmd: 'git commit -m "Initial commit: Physics Research Engine"', comment: false },
-                  { cmd: '', comment: false },
-                  { cmd: '# Create repo on GitHub, then push', comment: true },
-                  { cmd: 'git remote add origin https://github.com/YOUR_USERNAME/physics-research-engine.git', comment: false },
-                  { cmd: 'git branch -M main', comment: false },
-                  { cmd: 'git push -u origin main', comment: false },
-                ]}
-              />
-            </div>
-          </Section>
-
-          {/* ── Section 6: Deploy to Vercel ── */}
-          <Section id="vercel" title="Deploy to Vercel (Free)" icon={<Globe className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
+          {/* ── Section 5: Deploy to GitHub Pages ── */}
+          <Section id="github" title="Deploy to GitHub Pages (Free)" icon={<GitBranch className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
             <div className="space-y-4">
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Vercel offers free hosting for Next.js apps with automatic HTTPS, CI/CD, and global CDN.
-                Deploy in under 2 minutes:
+                This app is a fully static site — deploy it free on GitHub Pages in 3 steps.
               </p>
               <div className="space-y-3">
-                <StepCard num={1} title="Go to vercel.com" description="Sign up with your GitHub account (free). No credit card needed." />
-                <StepCard num={2} title="Import Repository" description='Click "New Project" → Select your GitHub repo "physics-research-engine"' />
-                <StepCard num={3} title="Configure" description={'Vercel auto-detects Next.js. No special config needed. Click "Deploy".'} />
-                <StepCard num={4} title="Done!" description="Your site is live at https://physics-research-engine.vercel.app" />
+                <StepCard num={1} title="Push to GitHub" description="Push your code to a GitHub repository named physics-research-engine." />
+                <StepCard num={2} title="Enable GitHub Pages" description='Go to Settings → Pages → Source: Deploy from a branch → Select main /docs folder → Save.' />
+                <StepCard num={3} title="Done!" description="Your site is live at https://YOUR_USERNAME.github.io/physics-research-engine/" />
               </div>
               <Card className="bg-background/50 border-border/40">
                 <CardContent className="p-4">
@@ -214,15 +187,28 @@ function DeployGuide() {
                     Why This Works
                   </h4>
                   <ul className="space-y-1 text-xs text-muted-foreground">
-                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> No database — uses free public APIs (arXiv, INSPIRE, CORE)</li>
-                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> No authentication — no login, no user data</li>
-                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> No environment variables needed — all APIs are public</li>
+                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> No server needed — all API calls are client-side</li>
+                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> arXiv uses CORS proxy, INSPIRE &amp; CORE support CORS natively</li>
                     <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> Watchlist stored in browser localStorage — zero server state</li>
-                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> Serverless API routes — works on Vercel&apos;s edge functions</li>
-                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> Automatic HTTPS + global CDN included free</li>
+                    <li className="flex items-start gap-1.5"><span className="text-green-500">✓</span> Static export (output: &quot;export&quot;) generates pure HTML/CSS/JS</li>
                   </ul>
                 </CardContent>
               </Card>
+            </div>
+          </Section>
+
+          {/* ── Section 6: Deploy to Vercel (Alternative) ── */}
+          <Section id="vercel" title="Deploy to Vercel (Alternative)" icon={<Globe className="h-4 w-4" />} isOpen={isOpen} toggle={toggle}>
+            <div className="space-y-4">
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Vercel offers free hosting for static sites with automatic HTTPS and global CDN.
+                Deploy in under 2 minutes:
+              </p>
+              <div className="space-y-3">
+                <StepCard num={1} title="Go to vercel.com" description="Sign up with your GitHub account (free). No credit card needed." />
+                <StepCard num={2} title="Import Repository" description='Click "New Project" → Select your GitHub repo "physics-research-engine"' />
+                <StepCard num={3} title="Done!" description="Vercel auto-detects static export. Your site is live at https://physics-research-engine.vercel.app" />
+              </div>
             </div>
           </Section>
 
@@ -405,11 +391,13 @@ export default function Home() {
 
   const buildSearchParams = useCallback((
     searchQuery: string, start: number, max: number, sort: string, catId?: string | null,
-  ): URLSearchParams => {
-    const params = new URLSearchParams({ q: searchQuery, start: String(start), max: String(max), sort });
+  ) => {
+    const params: { query: string; start: number; max: number; sortBy: 'relevance' | 'newest' | 'citations'; category?: string } = {
+      query: searchQuery, start, max, sortBy: sort as 'relevance' | 'newest' | 'citations',
+    };
     if (catId) {
       const cat = getCategoryById(catId);
-      if (cat) params.set('category', cat.arXivCategories[0]);
+      if (cat) params.category = cat.arXivCategories[0];
     }
     return params;
   }, []);
@@ -429,9 +417,7 @@ export default function Home() {
     setPapers([]); setCurrentPage(0);
     try {
       const params = buildSearchParams(searchQuery, 0, 20, sortBy);
-      const res = await fetch(`/api/search?${params}`);
-      if (!res.ok) throw new Error(`Search failed (${res.status})`);
-      const data = await res.json();
+      const data = await clientSearch(params);
       setPapers(data.papers || []); setTotalResults(data.totalResults || 0);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Search failed. Please try again.');
@@ -446,9 +432,7 @@ export default function Home() {
     setPapers([]); setCurrentPage(0);
     try {
       const params = buildSearchParams(cat.inspireQuery, 0, 20, 'newest', catId);
-      const res = await fetch(`/api/search?${params}`);
-      if (!res.ok) throw new Error(`Failed to load papers for ${cat.name}`);
-      const data = await res.json();
+      const data = await clientSearch(params);
       setPapers(data.papers || []); setTotalResults(data.totalResults || 0);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load category papers.');
@@ -461,16 +445,13 @@ export default function Home() {
     setIsLoading(true);
     try {
       const params = buildSearchParams(getEffectiveQuery(), nextPage * 20, 20, sortBy, categoryId);
-      const res = await fetch(`/api/search?${params}`);
-      if (res.ok) {
-        const data = await res.json();
-        setPapers((prev) => {
-          const ids = new Set(prev.map((p) => p.id));
-          return [...prev, ...(data.papers || []).filter((p: Paper) => !ids.has(p.id))];
-        });
-        setTotalResults(data.totalResults || totalResults);
-        setCurrentPage(nextPage);
-      } else setError('Failed to load more results.');
+      const data = await clientSearch(params);
+      setPapers((prev) => {
+        const ids = new Set(prev.map((p) => p.id));
+        return [...prev, ...(data.papers || []).filter((p: Paper) => !ids.has(p.id))];
+      });
+      setTotalResults(data.totalResults || totalResults);
+      setCurrentPage(nextPage);
     } catch { setError('Network error.'); } finally { setIsLoading(false); }
   }, [isLoading, currentPage, getEffectiveQuery, sortBy, categoryId, totalResults, buildSearchParams]);
 
@@ -479,18 +460,16 @@ export default function Home() {
     setIsLoading(true); setError(null); setCurrentPage(0);
     try {
       const params = buildSearchParams(getEffectiveQuery(), 0, 20, newSort, categoryId);
-      const res = await fetch(`/api/search?${params}`);
-      if (res.ok) { const data = await res.json(); setPapers(data.papers || []); setTotalResults(data.totalResults || 0); }
+      const data = await clientSearch(params);
+      setPapers(data.papers || []); setTotalResults(data.totalResults || 0);
     } catch {} finally { setIsLoading(false); }
   }, [hasSearched, getEffectiveQuery, categoryId, buildSearchParams]);
 
   const handleSync = useCallback(async () => {
     setIsSyncing(true); setError(null);
     try {
-      const catParam = categoryId ? `&category=${getCategoryById(categoryId)?.arXivCategories[0] || ''}` : '';
-      const res = await fetch(`/api/latest?max=20${catParam}`);
-      if (!res.ok) throw new Error(`Sync failed (${res.status})`);
-      const data = await res.json();
+      const catArxiv = categoryId ? getCategoryById(categoryId)?.arXivCategories[0] : undefined;
+      const data = await clientLatest({ max: 20, category: catArxiv });
       if (data.papers && data.papers.length > 0) {
         setPapers(data.papers); setTotalResults(data.totalResults || data.papers.length);
         setHasSearched(true); setView(view === 'home' ? 'search' : view);
@@ -568,6 +547,11 @@ export default function Home() {
                   <h3 className="text-base font-semibold sm:text-lg">Browse by Category</h3>
                 </div>
                 <CategoryCards onCategorySelect={handleCategorySelect} />
+              </div>
+
+              {/* External Sources */}
+              <div className="mb-8">
+                <ExternalSources />
               </div>
 
               {/* Deploy Guide */}
