@@ -77,7 +77,7 @@ export const categories: CategoryInfo[] = [
     id: 'nanotechnology',
     name: 'Nanotechnology',
     description: 'Manipulation of matter at atomic and molecular scales',
-    icon: '🔬',
+    icon: '🧪',
     arXivCategories: ['cond-mat.mes-hall', 'cond-mat.mtrl-sci'],
     inspireQuery: 'nanotechnology',
     color: 'from-fuchsia-500/20 to-purple-500/20',
@@ -127,7 +127,7 @@ export function getCategoryById(id: string): CategoryInfo | undefined {
 export function getArXivQuery(categoryId: string): string {
   const cat = getCategoryById(categoryId);
   if (!cat) return '';
-  return cat.arXivCategories.join('+OR+cat:');
+  return cat.arXivCategories.map(c => `cat:${c}`).join('+OR+');
 }
 
 export function getInspireQuery(categoryId: string): string {

@@ -25,6 +25,35 @@ export default function Home() {
   const [currentPage, setCurrentPage] = useState(0);
   const [hasSearched, setHasSearched] = useState(false);
 
+  const buildSearchParams = useCallback((
+    searchQuery: string,
+    start: number,
+    max: number,
+    sort: string,
+    catId?: string | null,
+  ): URLSearchParams => {
+    const params = new URLSearchParams({
+      q: searchQuery,
+      start: String(start),
+      max: String(max),
+      sort,
+    });
+    if (catId) {
+      const cat = getCategoryById(catId);
+      if (cat) params.set('category', cat.arXivCategories[0]);
+    }
+    return params;
+  }, []);
+
+  const getEffectiveQuery = useCallback((): string => {
+    if (query) return query;
+    if (categoryId) {
+      const cat = getCategoryById(categoryId);
+      return cat?.inspireQuery || '';
+    }
+    return '';
+  }, [query, categoryId]);
+
   const handleSearch = useCallback(async (searchQuery: string) => {
     setQuery(searchQuery);
     setView('search');
@@ -36,18 +65,9 @@ export default function Home() {
     setCurrentPage(0);
 
     try {
-      const params = new URLSearchParams({
-        q: searchQuery,
-        start: '0',
-        max: '20',
-        sort: sortBy,
-      });
-
+      const params = buildSearchParams(searchQuery, 0, 20, sortBy);
       const res = await fetch(`/api/search?${params}`);
-      if (!res.ok) {
-        throw new Error(`Search failed (${res.status})`);
-      }
-
+      if (!res.ok) throw new Error(`Search failed (${res.status})`);
       const data = await res.json();
       setPapers(data.papers || []);
       setTotalResults(data.totalResults || 0);
@@ -56,7 +76,7 @@ export default function Home() {
     } finally {
       setIsLoading(false);
     }
-  }, [sortBy]);
+  }, [sortBy, buildSearchParams]);
 
   const handleCategorySelect = useCallback(async (catId: string) => {
     const cat = getCategoryById(catId);
@@ -72,24 +92,9 @@ export default function Home() {
     setCurrentPage(0);
 
     try {
-      // Build query from category arXiv categories
-      const arXivQuery = cat.arXivCategories.join(' OR ');
-      const inspireQuery = cat.inspireQuery;
-
-      // Search across all sources using the category name
-      const params = new URLSearchParams({
-        q: inspireQuery,
-        start: '0',
-        max: '20',
-        sort: 'newest',
-        category: cat.arXivCategories[0],
-      });
-
+      const params = buildSearchParams(cat.inspireQuery, 0, 20, 'newest', catId);
       const res = await fetch(`/api/search?${params}`);
-      if (!res.ok) {
-        throw new Error(`Failed to load papers for ${cat.name}`);
-      }
-
+      if (!res.ok) throw new Error(`Failed to load papers for ${cat.name}`);
       const data = await res.json();
       setPapers(data.papers || []);
       setTotalResults(data.totalResults || 0);
@@ -98,7 +103,7 @@ export default function Home() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [buildSearchParams]);
 
   const handleLoadMore = useCallback(async () => {
     if (isLoading) return;
@@ -107,68 +112,48 @@ export default function Home() {
     setIsLoading(true);
 
     try {
-      const params = new URLSearchParams({
-        q: query || (categoryId ? getCategoryById(categoryId)?.inspireQuery || '' : ''),
-        start: String(start),
-        max: '20',
-        sort: sortBy,
-      });
-      if (categoryId) {
-        const cat = getCategoryById(categoryId);
-        if (cat) params.set('category', cat.arXivCategories[0]);
-      }
-
+      const params = buildSearchParams(getEffectiveQuery(), start, 20, sortBy, categoryId);
       const res = await fetch(`/api/search?${params}`);
       if (res.ok) {
         const data = await res.json();
         setPapers((prev) => {
-          // Deduplicate by ID
           const existingIds = new Set(prev.map((p) => p.id));
           const newPapers = (data.papers || []).filter((p: Paper) => !existingIds.has(p.id));
           return [...prev, ...newPapers];
         });
         setTotalResults(data.totalResults || totalResults);
         setCurrentPage(nextPage);
+      } else {
+        setError('Failed to load more results. Please try again.');
       }
     } catch {
-      // Silently fail for infinite scroll
+      setError('Network error while loading more results.');
     } finally {
       setIsLoading(false);
     }
-  }, [isLoading, currentPage, query, categoryId, sortBy, totalResults]);
+  }, [isLoading, currentPage, getEffectiveQuery, sortBy, categoryId, totalResults, buildSearchParams]);
 
   const handleSortChange = useCallback(async (newSort: 'relevance' | 'newest' | 'citations') => {
     setSortBy(newSort);
-    // Re-fetch with new sort
     if (!hasSearched) return;
     setIsLoading(true);
     setError(null);
+    setCurrentPage(0);
 
     try {
-      const params = new URLSearchParams({
-        q: query || (categoryId ? getCategoryById(categoryId)?.inspireQuery || '' : ''),
-        start: '0',
-        max: String(Math.min(papers.length + 20, 50)),
-        sort: newSort,
-      });
-      if (categoryId) {
-        const cat = getCategoryById(categoryId);
-        if (cat) params.set('category', cat.arXivCategories[0]);
-      }
-
+      const params = buildSearchParams(getEffectiveQuery(), 0, 20, newSort, categoryId);
       const res = await fetch(`/api/search?${params}`);
       if (res.ok) {
         const data = await res.json();
         setPapers(data.papers || []);
         setTotalResults(data.totalResults || 0);
-        setCurrentPage(0);
       }
     } catch {
-      // Keep current results
+      // Keep current results on sort failure
     } finally {
       setIsLoading(false);
     }
-  }, [hasSearched, query, categoryId, papers.length]);
+  }, [hasSearched, getEffectiveQuery, categoryId, buildSearchParams]);
 
   const handleReset = useCallback(() => {
     setView('home');
@@ -230,7 +215,6 @@ export default function Home() {
                 >
                   <SearchBar
                     onSearch={handleSearch}
-                    onCategorySelect={handleCategorySelect}
                     isLoading={isLoading}
                   />
                 </motion.div>
@@ -304,7 +288,6 @@ export default function Home() {
               <div className="mb-6">
                 <SearchBar
                   onSearch={handleSearch}
-                  onCategorySelect={handleCategorySelect}
                   initialQuery={query}
                   isLoading={isLoading}
                 />

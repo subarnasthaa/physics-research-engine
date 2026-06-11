@@ -9,20 +9,19 @@ import type { SearchSuggestion } from '@/types/paper';
 
 interface SearchBarProps {
   onSearch: (query: string) => void;
-  onCategorySelect: (categoryId: string) => void;
   initialQuery?: string;
   isLoading?: boolean;
 }
 
 export function SearchBar({
   onSearch,
-  onCategorySelect,
   initialQuery = '',
   isLoading = false,
 }: SearchBarProps) {
   const [query, setQuery] = useState(initialQuery);
   const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [highlightIdx, setHighlightIdx] = useState(-1);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -42,6 +41,7 @@ export function SearchBar({
           type: 'expansion' as const,
         }));
         setSuggestions(mapped);
+        setHighlightIdx(-1);
       }
     } catch {
       setSuggestions([]);
@@ -53,7 +53,6 @@ export function SearchBar({
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
     if (query.trim().length < 2) {
-      // Don't set state here; just skip scheduling a fetch
       return;
     }
 
@@ -72,6 +71,7 @@ export function SearchBar({
     function handleClick(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setShowSuggestions(false);
+        setHighlightIdx(-1);
       }
     }
     document.addEventListener('mousedown', handleClick);
@@ -85,12 +85,14 @@ export function SearchBar({
     const trimmed = query.trim();
     if (!trimmed) return;
     setShowSuggestions(false);
+    setHighlightIdx(-1);
     onSearch(trimmed);
   }, [query, onSearch]);
 
   const handleSuggestionClick = (suggestion: SearchSuggestion) => {
     setQuery(suggestion.query);
     setShowSuggestions(false);
+    setHighlightIdx(-1);
     onSearch(suggestion.query);
   };
 
@@ -98,12 +100,27 @@ export function SearchBar({
     setQuery('');
     setSuggestions([]);
     setShowSuggestions(false);
+    setHighlightIdx(-1);
     inputRef.current?.focus();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
-      handleSearch();
+      if (highlightIdx >= 0 && suggestions[highlightIdx]) {
+        handleSuggestionClick(suggestions[highlightIdx]);
+      } else {
+        handleSearch();
+      }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlightIdx((prev) => prev < suggestions.length - 1 ? prev + 1 : 0);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightIdx((prev) => prev > 0 ? prev - 1 : suggestions.length - 1);
+    } else if (e.key === 'Escape') {
+      setShowSuggestions(false);
+      setHighlightIdx(-1);
+      inputRef.current?.blur();
     }
   };
 
@@ -124,10 +141,11 @@ export function SearchBar({
           }}
           onKeyDown={handleKeyDown}
           placeholder="Search physics papers, topics, authors…"
-          className="h-12 border-0 bg-transparent px-2 text-sm shadow-none focus-visible:ring-0 sm:h-13 sm:text-base"
+          className="h-12 border-0 bg-transparent px-2 text-sm shadow-none focus-visible:ring-0 sm:h-14 sm:text-base"
           aria-label="Search query"
           aria-autocomplete="list"
           aria-expanded={canShowSuggestions}
+          aria-activedescendant={highlightIdx >= 0 ? `suggestion-${highlightIdx}` : undefined}
           role="combobox"
         />
 
@@ -136,7 +154,7 @@ export function SearchBar({
             variant="ghost"
             size="icon"
             onClick={handleClear}
-            className="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+            className="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
             aria-label="Clear search"
           >
             <X className="h-3.5 w-3.5" />
@@ -173,10 +191,14 @@ export function SearchBar({
               {suggestions.map((suggestion, idx) => (
                 <button
                   key={`${suggestion.query}-${idx}`}
+                  id={`suggestion-${idx}`}
                   onClick={() => handleSuggestionClick(suggestion)}
-                  className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-accent cursor-pointer"
+                  onMouseEnter={() => setHighlightIdx(idx)}
+                  className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors cursor-pointer ${
+                    idx === highlightIdx ? 'bg-accent text-accent-foreground' : 'hover:bg-accent'
+                  }`}
                   role="option"
-                  aria-selected={false}
+                  aria-selected={idx === highlightIdx}
                 >
                   <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <span className="flex-1 truncate">{suggestion.query}</span>

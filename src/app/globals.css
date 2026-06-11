@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Explicitly include lib/ directory for dynamic class detection (e.g. gradient classes in categories) */
+@source "../lib";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

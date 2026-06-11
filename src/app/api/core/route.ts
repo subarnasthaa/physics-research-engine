@@ -29,12 +29,25 @@ export async function GET(request: NextRequest) {
 
     const papers = await fetchCore({ query, start: offset, max: limit });
 
-    return NextResponse.json({
-      papers,
-      totalResults: papers.length,
-      source: 'CORE',
-    });
+    return NextResponse.json(
+      {
+        papers,
+        totalResults: papers.length,
+        source: 'CORE',
+      },
+      {
+        headers: {
+          'Cache-Control': 's-maxage=300, stale-while-revalidate=600',
+        },
+      }
+    );
   } catch (error: unknown) {
+    if (error instanceof Error && error.message.includes('rate limited')) {
+      return NextResponse.json(
+        { error: 'CORE rate limit exceeded. Please try again later.' },
+        { status: 429 }
+      );
+    }
     if (error instanceof Error && error.name === 'AbortError') {
       return NextResponse.json(
         { error: 'CORE API request timed out' },

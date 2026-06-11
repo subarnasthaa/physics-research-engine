@@ -29,11 +29,18 @@ export async function GET(request: NextRequest) {
 
     const papers = await fetchInspire({ query, start, max: size });
 
-    return NextResponse.json({
-      papers,
-      totalResults: papers.length,
-      source: 'INSPIRE',
-    });
+    return NextResponse.json(
+      {
+        papers,
+        totalResults: papers.length,
+        source: 'INSPIRE',
+      },
+      {
+        headers: {
+          'Cache-Control': 's-maxage=300, stale-while-revalidate=600',
+        },
+      }
+    );
   } catch (error: unknown) {
     if (error instanceof Error && error.message.includes('rate limited')) {
       return NextResponse.json(

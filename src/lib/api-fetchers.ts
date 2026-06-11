@@ -84,6 +84,7 @@ export async function fetchCore(params: FetchParams): Promise<Paper[]> {
   });
   clearTimeout(timeout);
 
+  if (response.status === 429) throw new Error('CORE rate limited');
   if (!response.ok) throw new Error(`CORE API returned ${response.status}`);
 
   const data = await response.json();
@@ -154,8 +155,12 @@ function parseArxivEntry(entry: string): Paper | null {
 }
 
 function extractArxivId(url: string): string | null {
-  const m = url.match(/(\d{4}\.\d{4,5}(?:v\d+)?)/);
-  return m ? m[1] : null;
+  // Modern format: 2301.00001 or 2301.00001v1
+  const modern = url.match(/(\d{4}\.\d{4,5}(?:v\d+)?)/);
+  if (modern) return modern[1];
+  // Legacy format: hep-th/0601001 or math-ph/0405012
+  const legacy = url.match(/([a-z-]+\/[\d]+)/);
+  return legacy ? legacy[1] : null;
 }
 
 // ─── INSPIRE JSON Parser ──────────────────────────────────────────────────

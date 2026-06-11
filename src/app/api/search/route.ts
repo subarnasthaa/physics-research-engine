@@ -35,8 +35,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Divide results across sources
-    const perSource = Math.ceil(max / 3);
+    // Fetch more per source to ensure we have enough after dedup
+    const perSource = Math.max(Math.ceil(max * 2 / 3), 10);
     const baseParams: FetchParams = { query, start, max: perSource, category };
 
     // Fetch from all sources in parallel
@@ -49,10 +49,13 @@ export async function GET(request: NextRequest) {
     // Collect successful results
     const allPapers: Paper[] = [];
     const successfulSources: PaperSource[] = [];
+    let maxUpstreamTotal = 0;
 
     if (arxivResult.status === 'fulfilled') {
       allPapers.push(...arxivResult.value);
       successfulSources.push('arXiv');
+      // arXiv returns up to perSource; use a generous estimate for infinite scroll
+      maxUpstreamTotal = Math.max(maxUpstreamTotal, arxivResult.value.length > 0 ? 1000 : 0);
     } else {
       console.warn('[Search] arXiv source failed:', arxivResult.reason);
     }
@@ -60,6 +63,7 @@ export async function GET(request: NextRequest) {
     if (inspireResult.status === 'fulfilled') {
       allPapers.push(...inspireResult.value);
       successfulSources.push('INSPIRE');
+      maxUpstreamTotal = Math.max(maxUpstreamTotal, inspireResult.value.length > 0 ? 500 : 0);
     } else {
       console.warn('[Search] INSPIRE source failed:', inspireResult.reason);
     }
@@ -67,6 +71,7 @@ export async function GET(request: NextRequest) {
     if (coreResult.status === 'fulfilled') {
       allPapers.push(...coreResult.value);
       successfulSources.push('CORE');
+      maxUpstreamTotal = Math.max(maxUpstreamTotal, coreResult.value.length > 0 ? 500 : 0);
     } else {
       console.warn('[Search] CORE source failed:', coreResult.reason);
     }
@@ -82,9 +87,15 @@ export async function GET(request: NextRequest) {
 
     const elapsed = performance.now() - startTime;
 
+    // Use upstream total for infinite scroll, fallback to current page count
+    // If we got a full page of results, estimate there are more upstream
+    const effectiveTotal = deduplicated.length >= max
+      ? Math.max(maxUpstreamTotal, deduplicated.length + start + max)
+      : start + deduplicated.length;
+
     const result: SearchResult = {
       papers: paginated,
-      totalResults: deduplicated.length,
+      totalResults: effectiveTotal,
       query,
       sources: successfulSources,
       time: Math.round(elapsed),

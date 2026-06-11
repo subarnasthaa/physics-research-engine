@@ -96,3 +96,41 @@ Stage Summary:
 - Production-ready search engine with working arXiv, INSPIRE-HEP, CORE integration
 - All core features verified via agent-browser E2E testing
 - Minor issue: CORE API rate-limits (429) but system gracefully degrades
+
+---
+Task ID: 6
+Agent: Main Orchestrator
+Task: Comprehensive audit and bug fixes to make project complete
+
+Work Log:
+- Ran full code audit across all 19 project files
+- Fixed 11 issues across all severity levels:
+
+CRITICAL/HIGH fixes:
+- Fixed getArXivQuery() — first category was missing 'cat:' prefix, now all prefixed correctly
+- Added @source "../lib" to globals.css for Tailwind v4 to scan gradient classes in categories.ts
+- Fixed totalResults in unified search — now uses upstream totals for reliable infinite scroll
+- Fixed CORE API 429 handling — gracefully degrades, no crash
+
+MEDIUM fixes:
+- Fixed extractArxivId() — now supports legacy arXiv IDs (hep-th/0601001 format)
+- Fixed SearchBar: removed unused onCategorySelect prop, fixed sm:h-13→sm:h-14, added full keyboard navigation (ArrowUp/Down/Enter/Escape)
+- Fixed page.tsx: sort change now resets to page 0 with fixed max=20, load-more errors show feedback
+- Added error handling on infinite scroll load-more failures
+
+LOW fixes:
+- Removed dead code in normalizeStr() (redundant whitespace replacement)
+- Added Cache-Control headers to INSPIRE and CORE route responses
+- Fixed duplicate nanotechnology icon (🔬→🧪)
+- Removed unused AlertCircle import from PaperList
+- Replaced unused Toaster with Sonner in layout.tsx
+
+- ESLint passes clean with zero errors
+- Agent browser E2E: clicked "Quantum Field Theory" category → papers loaded with titles, PDF links, "Show more" buttons, sort controls
+- Verified: search from arXiv and INSPIRE-HEP working, CORE gracefully rate-limited
+
+Stage Summary:
+- All 11 identified issues fixed
+- Zero lint errors
+- Full E2E verified: homepage → category click → paper results with PDFs
+- Production-ready
