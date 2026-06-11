@@ -2,15 +2,33 @@
 
 ## Quick Start (3 steps)
 
-### Step 1: Download these files
-Download or clone this repo, then copy `setup.mjs` and the `src-files/` folder into your Next.js project root.
+### Step 1: Download
+Download or clone this repo. Inside your `physics-research-engine` project folder, you should have:
+```
+physics-research-engine/
+├── setup.mjs
+└── src-files/
+    ├── next.config.ts
+    └── src/
+        ├── app/globals.css
+        ├── app/layout.tsx
+        ├── app/page.tsx
+        ├── components/*.tsx  (10 files)
+        ├── lib/*.ts          (3 files)
+        ├── store/watchlist.ts
+        └── types/paper.ts
+```
 
 ### Step 2: Run the setup script
 ```bash
 cd physics-research-engine
 node setup.mjs
 ```
-This creates all 19 source files automatically.
+This copies all 19 source files into your project. You should see:
+```
+⚛️  Physics Research Engine — Setup Complete!
+  ✅ 19 files created successfully!
+```
 
 ### Step 3: Run it!
 ```bash
@@ -20,20 +38,17 @@ Open http://localhost:3000
 
 ---
 
-## What This Creates
+## Prerequisites (do these first if starting fresh)
 
-| File | Purpose |
-|------|---------|
-| `next.config.ts` | Next.js config (uncomment 2 lines for GitHub Pages) |
-| `src/types/paper.ts` | TypeScript type definitions |
-| `src/lib/categories.ts` | 13 physics categories |
-| `src/lib/search-utils.ts` | Dedup, ranking, suggestions |
-| `src/lib/client-api.ts` | Browser API calls (arXiv, INSPIRE, CORE) |
-| `src/store/watchlist.ts` | Zustand + localStorage watchlist |
-| `src/components/*.tsx` | 10 UI components |
-| `src/app/layout.tsx` | Root layout with theme provider |
-| `src/app/page.tsx` | Main page (home/search/category views) |
-| `src/app/globals.css` | Tailwind + theme variables |
+```bash
+npx create-next-app@latest physics-research-engine --typescript --tailwind --eslint --app --src-dir --no-import-alias
+cd physics-research-engine
+npm install zustand framer-motion next-themes lucide-react
+npm install -D gh-pages
+npx shadcn@latest init
+# Pick: Radix + Nova, New York style, CSS variables = yes
+npx shadcn@latest add button card badge separator scroll-area select skeleton sheet tooltip input
+```
 
 ## Deploy to GitHub Pages
 
